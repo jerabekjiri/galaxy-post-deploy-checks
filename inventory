@@ -1,0 +1,22 @@
+[local]
+localhost ansible_connection=local
+
+[local:vars]
+download_dir=/tmp
+status_url=https://galaxy.ansible.com/api/pulp/api/v3/status/
+artifact_url=https://galaxy.ansible.com/api/v3/plugin/ansible/content/published/collections/artifacts
+galaxy_server=https://galaxy.ansible.com
+collection_name=ansible.hub:1.1.0
+collection_artifact=ansible-hub-1.1.0.tar.gz
+role_name=geerlingguy.docker
+
+# galaxy.ansible.com token for upload
+galaxy_api_key=
+
+# collection upload
+upload_collection_artifact=
+
+# role upload 
+role_github_user=jerabekjiri
+role_github_repo=ansible-role-hello
+

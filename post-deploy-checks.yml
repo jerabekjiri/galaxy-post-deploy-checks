@@ -1,0 +1,110 @@
+---
+- name: Check Galaxy status endpoint
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Fetch status
+      ansible.builtin.uri:
+        url: "{{ status_url }}"
+        return_content: true
+      register: status
+
+    - name: Show online service counts
+      ansible.builtin.debug:
+        msg:
+          - "online_workers: {{ status.json.online_workers | length }}"
+          - "online_api_apps: {{ status.json.online_api_apps | length }}"
+          - "online_content_apps: {{ status.json.online_content_apps | length }}"
+
+    - name: Assert Galaxy is healthy
+      ansible.builtin.assert:
+        that:
+          - status.json.database_connection.connected
+          - status.json.redis_connection.connected
+          - status.json.online_workers | length > 0
+          - status.json.online_api_apps | length > 0
+          - status.json.online_content_apps | length > 0
+        success_msg: Galaxy is healthy
+        fail_msg: Galaxy health check failed
+
+    - name: Download collection artifact
+      ansible.builtin.get_url:
+        url: "{{ artifact_url }}/{{ collection_artifact }}"
+        dest: "{{ download_dir }}/{{ collection_artifact }}"
+        force: true
+      register: download
+
+    - name: Confirm download succeeded
+      ansible.builtin.debug:
+        msg: "Downloaded {{ download.size }} to {{ download.dest }}"
+
+    - name: Install collection from Galaxy
+      ansible.builtin.command:
+        cmd: >
+          ansible-galaxy collection install {{ collection_name }}
+          -s {{ galaxy_server }}
+          -p {{ download_dir }}/collections
+          --force
+      register: galaxy_install
+      changed_when: true
+
+    - name: Show ansible-galaxy output
+      ansible.builtin.debug:
+        var: galaxy_install.stdout_lines
+
+    - name: Install role from Galaxy
+      ansible.builtin.command:
+        cmd: >
+          ansible-galaxy role install {{ role_name }}
+          -s {{ galaxy_server }}
+          -p {{ download_dir }}/roles
+          --force
+      register: role_install
+      changed_when: true
+
+    - name: Show ansible-galaxy role output
+      ansible.builtin.debug:
+        var: role_install.stdout_lines
+
+    - name: Require upload vars
+      ansible.builtin.assert:
+        that:
+          - galaxy_api_key | default('') | length > 0
+          - upload_collection_artifact | default('') | length > 0
+        fail_msg: galaxy_api_key and upload_collection_artifact must be set to publish
+
+    - name: Publish collection to Galaxy
+      ansible.builtin.command:
+        cmd: >
+          ansible-galaxy collection publish {{ upload_collection_artifact }} 
+          -s {{ galaxy_server }}
+          --api-key {{ galaxy_api_key }}
+      register: publish
+      changed_when: true
+      no_log: true
+
+    - name: Show publish output
+      ansible.builtin.debug:
+        var: publish.stdout_lines
+
+    - name: Require role import vars
+      ansible.builtin.assert:
+        that:
+          - galaxy_api_key | default('') | length > 0
+          - role_github_user | default('') | length > 0
+          - role_github_repo | default('') | length > 0
+        fail_msg: galaxy_api_key, role_github_user and role_github_repo must be set to import a role
+
+    - name: Publish role to Galaxy
+      ansible.builtin.command:
+        cmd: >
+          ansible-galaxy role import {{ role_github_user }} {{ role_github_repo }}
+          -s {{ galaxy_server }}
+          --api-key {{ galaxy_api_key }}
+      register: role_import
+      changed_when: true
+      no_log: true
+
+    - name: Show role import output
+      ansible.builtin.debug:
+        var: role_import.stdout_lines
