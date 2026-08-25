@@ -1,0 +1,22 @@
+[local]
+localhost ansible_connection=local
+
+[local:vars]
+download_dir=/tmp
+status_url=https://galaxy-stage.ansible.com/api/pulp/api/v3/status/
+artifact_url=https://galaxy-stage.ansible.com/api/v3/plugin/ansible/content/published/collections/artifacts
+galaxy_server=https://galaxy-stage.ansible.com
+collection_name=ansible.eda:2.6.0
+collection_artifact=ansible-eda-2.6.0.tar.gz
+role_name=geerlingguy.awx
+
+# galaxy.ansible.com token for upload
+galaxy_api_key=
+
+# collection upload
+upload_collection_artifact=/home/jjerabek/Projects/collections_and_roles/collections/jerabekjiri/test_collection/jerabekjiri-test_collection-1.0.0.tar.gz
+
+# role upload 
+role_github_user=jerabekjiri
+role_github_repo=ansible-role-hello
+
